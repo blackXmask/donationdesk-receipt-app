@@ -192,6 +192,11 @@
             </span>
           </div>
 
+          {% if demo_mode %}
+          <div class="flash flash-warning" role="status">
+            <span><strong>Demo mode:</strong> data may reset on this deployment. For real use, run the full backend on a persistent Python host.</span>
+          </div>
+          {% endif %}
           {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
             <div class="flash-stack login-flash" role="alert" aria-live="polite">

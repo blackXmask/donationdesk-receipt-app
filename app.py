@@ -78,6 +78,8 @@ def _load_or_create_secret(instance_path: str) -> str:
 
 def create_app(test_config: dict | None = None,
                instance_path: str | None = None) -> Flask:
+    if not instance_path and not os.environ.get("INSTANCE_PATH") and os.environ.get("VERCEL"):
+        instance_path = os.path.join("/tmp", "donationdesk-instance")
     app = Flask(
         __name__,
         instance_relative_config=True,
@@ -85,6 +87,7 @@ def create_app(test_config: dict | None = None,
     )
     os.makedirs(app.instance_path, exist_ok=True)
 
+    is_vercel = bool(os.environ.get("VERCEL"))
     app.config.from_mapping(
         DATABASE=os.path.join(app.instance_path, "receipts.db"),
         RECEIPTS_DIR=os.path.join(app.instance_path, "receipts"),
@@ -96,10 +99,11 @@ def create_app(test_config: dict | None = None,
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "0") == "1",
+        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "1" if is_vercel else "0") == "1",
         ADMIN_USERNAME=os.environ.get("ADMIN_USERNAME", "admin"),
         ADMIN_PASSWORD=os.environ.get("ADMIN_PASSWORD", DEFAULT_ADMIN_PASSWORD),
         JSON_SORT_KEYS=False,
+        DEMO_MODE=is_vercel or os.environ.get("DEMO_MODE") == "1",
     )
     if test_config:
         app.config.update(test_config)
@@ -247,6 +251,7 @@ def _register_template_helpers(app: Flask) -> None:
             "org": g.get("settings") or {},
             "csrf_token": csrf_token,
             "today_iso": date.today().isoformat(),
+            "demo_mode": current_app.config.get("DEMO_MODE", False),
         }
 
     app.jinja_env.globals["csrf_token"] = csrf_token
@@ -795,7 +800,8 @@ def _register_routes(app: Flask) -> None:
             path = generate_receipt_pdf(app_current, db, receipt_id)
         except Exception:
             app_current.logger.exception("PDF generation failed for receipt %s", receipt_id)
-            abort(500, description="PDF generation failed. Please try again.")
+            flash("PDF generation is unavailable on this deployment. Use Print / Save as PDF from the receipt page.", "warning")
+            return redirect(url_for("receipt_detail", receipt_id=receipt_id))
         download = request.args.get("download", "1") != "0"
         return send_file(
             path, mimetype="application/pdf", as_attachment=download,
@@ -813,7 +819,7 @@ def _register_routes(app: Flask) -> None:
             generate_receipt_pdf(app_current, db, receipt_id, force=True)
         except Exception:
             app_current.logger.exception("PDF regeneration failed for %s", receipt["receipt_no"])
-            flash("Could not regenerate the PDF. Please check the server log.", "error")
+            flash("PDF generation is unavailable on this deployment. Use Print / Save as PDF from the receipt page.", "warning")
         else:
             log_action(db, "regenerate_pdf", f"Regenerated PDF for {receipt['receipt_no']}",
                        g.user["id"])

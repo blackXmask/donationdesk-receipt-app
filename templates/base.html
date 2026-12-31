@@ -149,6 +149,11 @@
     </header>
 
     <main class="main" id="main-content">
+      {% if demo_mode %}
+      <div class="notice notice-demo" role="status">
+        <strong>Demo deployment:</strong> this environment may reset data and may not support server-side PDF generation. Use “Print / Save as PDF” if PDF download is unavailable.
+      </div>
+      {% endif %}
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
         <div class="flash-stack" role="status" aria-live="polite">
