@@ -1354,3 +1354,24 @@ if __name__ == "__main__":
     port = int(os.environ.get("PORT", "5000"))
     debug = os.environ.get("FLASK_DEBUG", "0") == "1"
     app.run(host=host, port=port, debug=debug, threaded=True)
+
+# ---------------------------------------------------------------------------
+# Vercel / WSGI entrypoint
+# ---------------------------------------------------------------------------
+# Vercel looks for a top-level `app` (Flask instance) in app.py/index.py.
+# Only auto-create on Vercel to avoid side effects during local imports/tests.
+if os.environ.get("VERCEL") and not os.environ.get("DONATIONDESK_SKIP_AUTOCREATE"):
+    try:
+        app = create_app()
+        application = app
+    except Exception:
+        import traceback as _tb
+        _startup_err = _tb.format_exc()
+
+        def app(environ, start_response):
+            body = ("DonationDesk failed to start.\n\n" + _startup_err).encode("utf-8", "replace")
+            headers = [("Content-Type", "text/plain; charset=utf-8"), ("Content-Length", str(len(body)))]
+            start_response("500 Internal Server Error", headers)
+            return [body]
+
+        application = app
