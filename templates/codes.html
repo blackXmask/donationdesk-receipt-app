@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Modes & Categories{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Administration</div>
+    <h1 class="page-title">Payment Modes &amp; Donation Categories</h1>
+    <p class="page-sub">These codes build every receipt number: <span class="mono"><strong>MODE-NATURE-SERIAL</strong></span>, for example AB-DN-0001. Add new bank accounts, payment modes or donation categories without touching the code.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('settings_page') }}">← Organisation settings</a>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card" id="modes">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Received In / Payment modes</h2>
+        <p class="card-sub">First part of the receipt number. Codes must be 1–6 uppercase letters or digits and unique.</p>
+      </div>
+    </div>
+
+    <div class="code-list">
+      <div class="code-row header">
+        <div>Code</div><div>Display name</div><div>Order</div><div>Status</div><div></div>
+      </div>
+      {% for mode in modes %}
+      <form class="code-row" method="post" action="{{ url_for('update_mode', mode_id=mode.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input class="code-input" name="code" type="text" maxlength="6" required value="{{ mode.code }}" aria-label="Mode code for {{ mode.name }}">
+        <input name="name" type="text" maxlength="40" required value="{{ mode.name }}" aria-label="Mode name">
+        <input name="sort_order" type="number" value="{{ mode.sort_order }}" aria-label="Sort order">
+        <label class="checkbox-row"><input type="checkbox" name="active" value="1" {{ 'checked' if mode.active }}> Active</label>
+        <div class="row-actions">
+          <button type="submit" class="btn btn-ghost btn-sm">Save</button>
+        </div>
+      </form>
+      {% endfor %}
+    </div>
+
+    <form class="add-form" method="post" action="{{ url_for('add_mode') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="eyebrow" style="margin-bottom:8px">Add payment mode</div>
+      <div class="code-row" style="background:transparent;border:none;padding:0">
+        <input class="code-input" name="code" type="text" maxlength="6" required placeholder="CODE" aria-label="New mode code">
+        <input name="name" type="text" maxlength="40" required placeholder="e.g. HDFC Bank" aria-label="New mode name">
+        <input name="sort_order" type="number" value="10" aria-label="New mode sort order">
+        <label class="checkbox-row"><input type="checkbox" name="active" value="1" checked> Active</label>
+        <div class="row-actions"><button type="submit" class="btn btn-primary btn-sm">Add mode</button></div>
+      </div>
+      <p class="hint muted small" style="margin-top:8px">Example: add code <span class="mono">HD</span> with name “HDFC Bank” for an HDFC Bank account. Receipts will look like HD-DN-0005.</p>
+    </form>
+  </div>
+
+  <div class="card" id="categories">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Nature of Donation / Categories</h2>
+        <p class="card-sub">Second part of the receipt number. Existing receipts keep their original numbers if a code is edited later.</p>
+      </div>
+    </div>
+
+    <div class="code-list">
+      <div class="code-row header">
+        <div>Code</div><div>Display name</div><div>Order</div><div>Status</div><div></div>
+      </div>
+      {% for category in categories %}
+      <form class="code-row" method="post" action="{{ url_for('update_category', category_id=category.id) }}">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input class="code-input" name="code" type="text" maxlength="6" required value="{{ category.code }}" aria-label="Category code for {{ category.name }}">
+        <input name="name" type="text" maxlength="40" required value="{{ category.name }}" aria-label="Category name">
+        <input name="sort_order" type="number" value="{{ category.sort_order }}" aria-label="Sort order">
+        <label class="checkbox-row"><input type="checkbox" name="active" value="1" {{ 'checked' if category.active }}> Active</label>
+        <div class="row-actions">
+          <button type="submit" class="btn btn-ghost btn-sm">Save</button>
+        </div>
+      </form>
+      {% endfor %}
+    </div>
+
+    <form class="add-form" method="post" action="{{ url_for('add_category') }}">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="eyebrow" style="margin-bottom:8px">Add donation category</div>
+      <div class="code-row" style="background:transparent;border:none;padding:0">
+        <input class="code-input" name="code" type="text" maxlength="6" required placeholder="CODE" aria-label="New category code">
+        <input name="name" type="text" maxlength="40" required placeholder="e.g. Building Fund" aria-label="New category name">
+        <input name="sort_order" type="number" value="10" aria-label="New category sort order">
+        <label class="checkbox-row"><input type="checkbox" name="active" value="1" checked> Active</label>
+        <div class="row-actions"><button type="submit" class="btn btn-primary btn-sm">Add category</button></div>
+      </div>
+      <p class="hint muted small" style="margin-top:8px">Example: add code <span class="mono">BF</span> with name “Building Fund” for receipts like AB-BF-0006.</p>
+    </form>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <h3 class="card-title" style="font-size:15px">How numbering stays safe when you make changes</h3>
+  <ul class="help-list">
+    <li>The serial number is one global counter shared by every mode and category. It never restarts when you add a bank or category.</li>
+    <li>Deactivating a mode or category only hides it from the New Receipt form; historical receipts, filters and exports still show it.</li>
+    <li>At least one payment mode and one donation category must remain active.</li>
+    <li>Codes are used inside existing receipt numbers, so prefer adding a new code over changing an old one.</li>
+  </ul>
+</div>
+{% endblock %}

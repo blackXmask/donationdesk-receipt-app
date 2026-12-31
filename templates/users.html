@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Administration</div>
+    <h1 class="page-title">Users &amp; Access</h1>
+    <p class="page-sub">Create logins for staff who generate receipts. Administrators can manage settings, users, backups and all records.</p>
+  </div>
+</div>
+
+<div class="card mb-2">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Add a new user</h2>
+      <p class="card-sub">Share the initial password securely; users can change it from their account menu.</p>
+    </div>
+  </div>
+  <form method="post" action="{{ url_for('users_page') }}" autocomplete="off">
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="form-grid form-grid-3">
+      <div class="field">
+        <label for="username">Username <span class="req">*</span></label>
+        <input id="username" name="username" type="text" maxlength="32" required placeholder="e.g. priya" autocomplete="off">
+        <span class="hint">3–32 letters, digits, dots, dashes or underscores.</span>
+      </div>
+      <div class="field">
+        <label for="display_name">Display Name <span class="req">*</span></label>
+        <input id="display_name" name="display_name" type="text" maxlength="80" required placeholder="e.g. Priya Nair">
+      </div>
+      <div class="field">
+        <label for="role">Role <span class="req">*</span></label>
+        <select id="role" name="role" required>
+          <option value="staff">Staff — create and view receipts</option>
+          <option value="admin">Admin — full access including settings</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="password">Initial Password <span class="req">*</span></label>
+        <input id="password" name="password" type="password" minlength="8" required placeholder="Minimum 8 characters" autocomplete="new-password">
+      </div>
+      <div class="field" style="justify-content:flex-end;align-items:flex-start">
+        <button type="submit" class="btn btn-primary">Create user</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">All users</h2>
+      <p class="card-sub">{{ users|length }} account{{ '' if users|length == 1 else 's' }}. Deactivated users cannot sign in.</p>
+    </div>
+  </div>
+  <div class="user-list">
+    {% for user in users %}
+    <div class="user-row {{ '' if user.active else 'inactive' }}">
+      <div class="who">
+        <span class="avatar">
+          {% if user.avatar_filename %}
+          <img src="{{ url_for('user_avatar', user_id=user.id) }}" alt="">
+          {% else %}{{ user.display_name[:1]|upper }}{% endif %}
+        </span>
+        <div>
+          <div class="who-name">
+            {{ user.display_name }}
+            <span class="badge {{ 'badge-success' if user.role == 'admin' else 'badge-muted' }}">{{ user.role|capitalize }}</span>
+            {% if user.id == current_user.id %}<span class="badge badge-accent">You</span>{% endif %}
+            {% if not user.active %}<span class="badge badge-danger">Inactive</span>{% endif %}
+          </div>
+          <div class="who-sub">
+            @{{ user.username }} · {{ user.receipt_count }} receipt{{ '' if user.receipt_count == 1 else 's' }}
+            {% if user.last_login %} · Last login {{ user.last_login }}{% else %} · Never signed in{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="user-actions">
+        <form class="inline-form" method="post" action="{{ url_for('reset_user_password', user_id=user.id) }}"
+              onsubmit="return confirm('Reset password for {{ user.username }}?')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <input type="password" name="new_password" minlength="8" required placeholder="New password" aria-label="New password for {{ user.username }}" autocomplete="new-password">
+          <button type="submit" class="btn btn-ghost btn-sm">Reset</button>
+        </form>
+        {% if user.id != current_user.id %}
+        <form method="post" action="{{ url_for('toggle_user', user_id=user.id) }}"
+              onsubmit="return confirm('{{ 'Deactivate' if user.active else 'Activate' }} user {{ user.username }}?')">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="btn {{ 'btn-danger' if user.active else 'btn-primary' }} btn-sm">{{ 'Deactivate' if user.active else 'Activate' }}</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

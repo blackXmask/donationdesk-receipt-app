@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="Sample charitable trust emblem">
+  <circle cx="120" cy="120" r="116" fill="#0f5c5a"/>
+  <circle cx="120" cy="120" r="105" fill="none" stroke="#c8963e" stroke-width="4"/>
+  <circle cx="120" cy="120" r="96" fill="#0b4b49"/>
+  <!-- Oil lamp flame -->
+  <path d="M120 38 C 133 56, 132 70, 120 82 C 108 70, 107 56, 120 38 Z" fill="#f3d9a4"/>
+  <path d="M120 54 C 126 63, 125 71, 120 78 C 115 71, 114 63, 120 54 Z" fill="#ffffff"/>
+  <!-- Diya bowl -->
+  <path d="M62 112 Q 120 132 178 112 Q 168 148 120 154 Q 72 148 62 112 Z" fill="#e7c98a"/>
+  <path d="M62 112 Q 120 126 178 112" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <!-- Lotus petals -->
+  <path d="M120 196 C 88 190, 64 168, 54 140 C 78 144, 102 158, 120 178 C 138 158, 162 144, 186 140 C 176 168, 152 190, 120 196 Z" fill="#ffffff"/>
+  <path d="M120 196 C 98 182, 84 162, 80 142 C 96 150, 110 166, 120 184 C 130 166, 144 150, 160 142 C 156 162, 142 182, 120 196 Z" fill="#cfe6e2" opacity="0.85"/>
+  <circle cx="120" cy="190" r="5" fill="#c8963e"/>
+</svg>

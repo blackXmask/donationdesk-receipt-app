@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Backup & Restore{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Administration</div>
+    <h1 class="page-title">Backup &amp; Restore</h1>
+    <p class="page-sub">Create downloadable backups of the database, receipt PDFs and logos, and restore from any backup ZIP created by this application.</p>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Create a backup</h2>
+        <p class="card-sub">A single ZIP file containing a consistent snapshot of all records and stored files.</p>
+      </div>
+    </div>
+    <div class="split-list">
+      <div class="split-row">
+        <div>
+          <div class="split-name">Receipt database</div>
+          <div class="split-meta">Users, settings, receipt records, numbering counter and audit log</div>
+        </div>
+        <div class="split-amount">{{ (db_size / 1024)|round(1) }} KB</div>
+      </div>
+      <div class="split-row">
+        <div>
+          <div class="split-name">Stored receipt PDFs</div>
+          <div class="split-meta">Files in the receipts folder</div>
+        </div>
+        <div class="split-amount">{{ receipts_count }} PDF{{ '' if receipts_count == 1 else 's' }}</div>
+      </div>
+      <div class="split-row">
+        <div>
+          <div class="split-name">Uploaded logos</div>
+          <div class="split-meta">Custom organisation logo files</div>
+        </div>
+        <div class="split-amount">Included</div>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('backup_create') }}" class="mt-3">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-primary">Create backup now</button>
+    </form>
+    <p class="hint muted small mt-1">Tip: download backups regularly and keep a copy on a different drive or cloud storage. Command line: <span class="mono">flask --app app backup</span>.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Restore from a backup</h2>
+        <p class="card-sub">Replace all current data with the contents of a backup ZIP.</p>
+      </div>
+    </div>
+    <div class="flash flash-warning" style="margin-bottom:14px">
+      <span><strong>Important:</strong> Restoring overwrites the current database, receipt PDFs and logos. A safety backup of the current data is created automatically before restoring, and all users will need to sign in again.</span>
+    </div>
+    <form method="post" action="{{ url_for('backup_restore') }}" enctype="multipart/form-data"
+          onsubmit="return confirm('Restore this backup? Current data will be replaced. A pre-restore backup will be kept.')">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+      <div class="field">
+        <label for="backup_file">Backup ZIP file</label>
+        <input id="backup_file" name="backup_file" type="file" accept=".zip,application/zip" required>
+        <span class="hint">Only ZIP files created by this application are accepted. The archive is validated before anything is replaced.</span>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-danger">Restore backup</button>
+      </div>
+    </form>
+    <p class="hint muted small mt-1">For large restores during maintenance you can also run <span class="mono">flask --app app restore-backup &lt;file.zip&gt;</span>.</p>
+  </div>
+</div>
+
+<div class="card mt-3">
+  <div class="card-head">
+    <div>
+      <h2 class="card-title">Available backups</h2>
+      <p class="card-sub">Backups stored on the server in the <span class="mono">instance/backups</span> folder.</p>
+    </div>
+  </div>
+  {% if backups %}
+  <div class="backup-list">
+    {% for b in backups %}
+    <div class="backup-item">
+      <div>
+        <div class="bk-name">{{ b.name }}</div>
+        <div class="bk-meta">{{ b.created.strftime('%d-%m-%Y %H:%M:%S') }} · {{ (b.size / 1024)|round(1) }} KB</div>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('backup_download', filename=b.name) }}">Download ZIP</a>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="empty-title">No backups yet</div>
+    <p>Create your first backup using the button above. Backups include all receipts, PDFs and settings.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

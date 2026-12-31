@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Organisation & Template{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Administration</div>
+    <h1 class="page-title">Organisation &amp; Receipt Template</h1>
+    <p class="page-sub">Update organisation details, logo, 80G declaration, signatory and receipt design. New receipts use these settings immediately.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('settings_codes') }}">Modes &amp; Categories</a>
+  </div>
+</div>
+
+<div class="settings-layout">
+  <form class="card" method="post" action="{{ url_for('settings_page') }}" enctype="multipart/form-data" novalidate data-loading>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Organisation details</h2>
+        <p class="card-sub">Printed in the receipt header, 80G declaration and footer.</p>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="field full">
+        <label for="org_name">Organisation Name <span class="req">*</span></label>
+        <input id="org_name" name="org_name" type="text" maxlength="150" required value="{{ values.org_name }}"
+               class="{{ 'input-error' if errors.org_name }}">
+        {% if errors.org_name %}<span class="error-text">{{ errors.org_name }}</span>{% endif %}
+      </div>
+      <div class="field full">
+        <label for="org_address">Organisation Address <span class="req">*</span></label>
+        <textarea id="org_address" name="org_address" maxlength="400" rows="3" required
+                  class="{{ 'input-error' if errors.org_address }}">{{ values.org_address }}</textarea>
+        {% if errors.org_address %}<span class="error-text">{{ errors.org_address }}</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="org_pan">Organisation PAN</label>
+        <input id="org_pan" name="org_pan" type="text" maxlength="10" value="{{ values.org_pan }}"
+               class="mono {{ 'input-error' if errors.org_pan }}" placeholder="ABCDE1234F" style="text-transform:uppercase">
+        {% if errors.org_pan %}<span class="error-text">{{ errors.org_pan }}</span>{% else %}<span class="hint">Registration PAN printed in the header and declaration.</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="org_phone">Organisation Phone</label>
+        <input id="org_phone" name="org_phone" type="text" maxlength="40" value="{{ values.org_phone }}"
+               class="{{ 'input-error' if errors.org_phone }}" placeholder="+91 22 4000 1234">
+        {% if errors.org_phone %}<span class="error-text">{{ errors.org_phone }}</span>{% endif %}
+      </div>
+      <div class="field full">
+        <label for="org_email">Organisation Email</label>
+        <input id="org_email" name="org_email" type="email" maxlength="120" value="{{ values.org_email }}"
+               class="{{ 'input-error' if errors.org_email }}" placeholder="donations@organisation.org">
+        {% if errors.org_email %}<span class="error-text">{{ errors.org_email }}</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="org_80g_number">80G Approval Number</label>
+        <input id="org_80g_number" name="org_80g_number" type="text" maxlength="80" value="{{ values.org_80g_number }}"
+               class="{{ 'input-error' if errors.org_80g_number }}" placeholder="e.g. AAATS1234AF20231">
+        {% if errors.org_80g_number %}<span class="error-text">{{ errors.org_80g_number }}</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="org_80g_valid_until">80G Valid Until</label>
+        <input id="org_80g_valid_until" name="org_80g_valid_until" type="text" maxlength="40" value="{{ values.org_80g_valid_until }}"
+               class="{{ 'input-error' if errors.org_80g_valid_until }}" placeholder="e.g. 31-03-2028">
+        {% if errors.org_80g_valid_until %}<span class="error-text">{{ errors.org_80g_valid_until }}</span>{% endif %}
+      </div>
+
+      <div class="form-section-title">Receipt design &amp; declaration</div>
+
+      <div class="field">
+        <label for="receipt_title">Receipt Title <span class="req">*</span></label>
+        <input id="receipt_title" name="receipt_title" type="text" maxlength="60" required value="{{ values.receipt_title }}"
+               class="{{ 'input-error' if errors.receipt_title }}">
+        {% if errors.receipt_title %}<span class="error-text">{{ errors.receipt_title }}</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="template_style">Template Style</label>
+        <select id="template_style" name="template_style" class="{{ 'input-error' if errors.template_style }}">
+          <option value="classic" {{ 'selected' if values.template_style == 'classic' }}>Classic — framed, traditional</option>
+          <option value="modern" {{ 'selected' if values.template_style == 'modern' }}>Modern — clean, top-band layout</option>
+        </select>
+        {% if errors.template_style %}<span class="error-text">{{ errors.template_style }}</span>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="primary_color">Primary Colour</label>
+        <div class="color-field">
+          <input type="color" value="{{ values.primary_color if values.primary_color[0:1] == '#' and values.primary_color|length == 7 else '#0f5c5a' }}"
+                 oninput="this.nextElementSibling.value = this.value" aria-label="Pick primary colour">
+          <input id="primary_color" name="primary_color" type="text" maxlength="7" value="{{ values.primary_color }}"
+                 class="mono {{ 'input-error' if errors.primary_color }}" placeholder="#0f5c5a">
+        </div>
+        {% if errors.primary_color %}<span class="error-text">{{ errors.primary_color }}</span>{% else %}<span class="hint">Headings, borders and signature accents.</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="accent_color">Accent Colour</label>
+        <div class="color-field">
+          <input type="color" value="{{ values.accent_color if values.accent_color[0:1] == '#' and values.accent_color|length == 7 else '#c8963e' }}"
+                 oninput="this.nextElementSibling.value = this.value" aria-label="Pick accent colour">
+          <input id="accent_color" name="accent_color" type="text" maxlength="7" value="{{ values.accent_color }}"
+                 class="mono {{ 'input-error' if errors.accent_color }}" placeholder="#c8963e">
+        </div>
+        {% if errors.accent_color %}<span class="error-text">{{ errors.accent_color }}</span>{% else %}<span class="hint">Gold highlights and divider lines.</span>{% endif %}
+      </div>
+
+      <div class="field full">
+        <label for="logo">Organisation Logo</label>
+        <div class="logo-box">
+          <img id="logoPreview" class="logo-preview" src="{{ url_for('branding_logo') }}" alt="Current logo">
+          <div style="flex:1;min-width:200px">
+            <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp"
+                   data-preview="#logoPreview" data-preview-fallback="#logoPreview">
+            <span class="hint">PNG, JPG or WebP, up to 2 MB. Uploaded logos are optimised automatically.</span>
+            {% if errors.logo %}<span class="error-text" style="display:block">{{ errors.logo }}</span>{% endif %}
+            {% if values.logo_filename %}
+            <label class="checkbox-row mt-1"><input type="checkbox" name="remove_logo" value="1"> Remove custom logo and use the default emblem</label>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="field full">
+        <label for="declaration_text">80G Declaration Text <span class="req">*</span></label>
+        <textarea id="declaration_text" name="declaration_text" maxlength="1200" rows="3" required
+                  class="{{ 'input-error' if errors.declaration_text }}">{{ values.declaration_text }}</textarea>
+        {% if errors.declaration_text %}<span class="error-text">{{ errors.declaration_text }}</span>{% endif %}
+        <span class="hint">You can use placeholders: <span class="mono">{org_name}</span>, <span class="mono">{org_pan}</span>, <span class="mono">{org_80g_number}</span>, <span class="mono">{org_80g_valid_until}</span>, <span class="mono">{org_email}</span>, <span class="mono">{org_phone}</span>, <span class="mono">{org_address}</span>.</span>
+      </div>
+
+      <div class="field">
+        <label for="signatory_name">Authorised Signatory Name</label>
+        <input id="signatory_name" name="signatory_name" type="text" maxlength="80" value="{{ values.signatory_name }}"
+               class="{{ 'input-error' if errors.signatory_name }}">
+        {% if errors.signatory_name %}<span class="error-text">{{ errors.signatory_name }}</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="signatory_designation">Signatory Designation</label>
+        <input id="signatory_designation" name="signatory_designation" type="text" maxlength="80" value="{{ values.signatory_designation }}"
+               class="{{ 'input-error' if errors.signatory_designation }}">
+        {% if errors.signatory_designation %}<span class="error-text">{{ errors.signatory_designation }}</span>{% endif %}
+      </div>
+
+      <div class="field full">
+        <label for="footer_note">Footer Note</label>
+        <textarea id="footer_note" name="footer_note" maxlength="500" rows="2"
+                  class="{{ 'input-error' if errors.footer_note }}">{{ values.footer_note }}</textarea>
+        {% if errors.footer_note %}<span class="error-text">{{ errors.footer_note }}</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save organisation settings</button>
+      <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">Cancel</a>
+      <span class="muted small">Existing saved PDFs keep their original layout until regenerated.</span>
+    </div>
+  </form>
+
+  <div>
+    <div class="card">
+      <h3 class="card-title">Brand preview</h3>
+      <p class="card-sub">Approximate preview of your current design choices.</p>
+      <div class="template-preview" style="padding:14px;border-top:6px solid {{ values.primary_color if values.primary_color[0:1] == '#' and values.primary_color|length == 7 else '#0f5c5a' }};background:#fff">
+        <div style="display:flex;gap:10px;align-items:flex-start;justify-content:space-between">
+          <div style="display:flex;gap:10px;align-items:flex-start;min-width:0">
+            <img src="{{ url_for('branding_logo') }}" alt="" style="width:44px;height:44px;object-fit:contain;flex:0 0 44px">
+            <div style="min-width:0">
+              <div style="font-weight:700;font-size:13px;color:{{ values.primary_color if values.primary_color[0:1] == '#' and values.primary_color|length == 7 else '#0f5c5a' }};line-height:1.2">{{ values.org_name }}</div>
+              <div style="font-size:9px;color:#64736f;margin-top:3px;line-height:1.35">{{ values.org_address[:70] }}{{ '…' if values.org_address|length > 70 }}</div>
+            </div>
+          </div>
+          <div style="background:{{ values.primary_color if values.primary_color[0:1] == '#' and values.primary_color|length == 7 else '#0f5c5a' }};color:#fff;border-radius:6px;padding:6px 8px;font-size:8px;text-align:center;flex:0 0 88px">
+            <div style="color:#f1d9a7;font-weight:700;letter-spacing:0.5px;font-size:7px">{{ (values.receipt_title or 'Donation Receipt')|upper }}</div>
+            <div style="font-weight:700;margin-top:3px">AB-DN-0001</div>
+          </div>
+        </div>
+        <div style="margin-top:10px;border-top:1px solid {{ values.accent_color if values.accent_color[0:1] == '#' and values.accent_color|length == 7 else '#c8963e' }}"></div>
+        <div style="margin-top:9px;font-size:7.5px;text-transform:uppercase;letter-spacing:0.6px;color:{{ values.primary_color if values.primary_color[0:1] == '#' and values.primary_color|length == 7 else '#0f5c5a' }};font-weight:700">Received with thanks from</div>
+        <div style="font-size:12px;font-weight:700;margin-top:2px">Donor Name</div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:9px;border:1px solid #e1e8e5;border-radius:6px;padding:6px 8px">
+          <span>Donation Amount</span><strong style="color:{{ values.primary_color if values.primary_color[0:1] == '#' and values.primary_color|length == 7 else '#0f5c5a' }}">₹ 25,000.00</strong>
+        </div>
+        <div style="margin-top:8px;font-size:8px;line-height:1.4;background:#fdf8ec;border:1px solid #e3cb93;border-radius:6px;padding:7px">
+          <strong>80G Tax Exemption</strong><br>{{ values.declaration_text[:110] }}{{ '…' if values.declaration_text|length > 110 }}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="font-size:15px">Template tips</h3>
+      <ul class="help-list">
+        <li><strong>Classic</strong> gives a framed, traditional receipt with a dark receipt-number card.</li>
+        <li><strong>Modern</strong> uses a clean top colour band and light receipt-number panel.</li>
+        <li>Use dark primary colours for best contrast on white paper.</li>
+        <li>Keep the declaration text aligned with your actual 80G approval.</li>
+        <li>After changing settings, use <em>Regenerate PDF</em> on old receipts only if you want them restyled.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Account</div>
+    <h1 class="page-title">My Profile</h1>
+    <p class="page-sub">Personalise your account with a profile photo and display name. Your name appears on receipts you issue and in the activity log.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">← Back to dashboard</a>
+  </div>
+</div>
+
+<div class="profile-layout">
+  <form class="card profile-card" method="post" action="{{ url_for('profile_page') }}"
+        enctype="multipart/form-data" novalidate data-loading>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Profile photo &amp; display name</h2>
+        <p class="card-sub">Choose a clear photo so your team can recognise you at a glance.</p>
+      </div>
+      <span class="badge {{ 'badge-accent' if profile.role == 'admin' else 'badge-muted' }}">{{ profile.role|capitalize }}</span>
+    </div>
+
+    <div class="profile-photo-editor">
+      <span class="avatar avatar-xxl profile-photo-preview">
+        <img id="avatarPreview" src="{{ url_for('user_avatar', user_id=profile.id) if values.avatar_filename else '' }}"
+             alt="Current profile photo" {% if not values.avatar_filename %}hidden{% endif %}>
+        <span id="avatarInitial" {% if values.avatar_filename %}hidden{% endif %}>{{ values.display_name[:1]|upper }}</span>
+      </span>
+      <div class="photo-controls">
+        <label class="photo-pick-label" for="avatar">Profile photo</label>
+        <input id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp"
+               data-preview="#avatarPreview" data-preview-fallback="#avatarInitial"
+               class="{{ 'input-error' if errors.avatar }}">
+        <span class="hint">PNG, JPG or WebP, up to 2 MB. Your photo is resized and optimised automatically.</span>
+        {% if errors.avatar %}<span class="error-text">{{ errors.avatar }}</span>{% endif %}
+        {% if values.avatar_filename %}
+        <label class="checkbox-row mt-1"><input type="checkbox" name="remove_avatar" value="1"> Remove my current photo and use initials</label>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="display_name">Display Name <span class="req">*</span></label>
+        <input id="display_name" name="display_name" type="text" maxlength="80" required
+               value="{{ values.display_name }}" autocomplete="name"
+               class="{{ 'input-error' if errors.display_name }}">
+        {% if errors.display_name %}<span class="error-text">{{ errors.display_name }}</span>{% else %}<span class="hint">2–80 characters. Shown in the sidebar, top bar and activity log.</span>{% endif %}
+      </div>
+      <div class="field">
+        <label for="profile_username">Username</label>
+        <input id="profile_username" type="text" value="@{{ profile.username }}" disabled>
+        <span class="hint">Usernames cannot be changed from the profile page.</span>
+      </div>
+      <div class="field">
+        <label>Role</label>
+        <div class="profile-readonly">
+          <span class="badge {{ 'badge-accent' if profile.role == 'admin' else 'badge-muted' }}">{{ profile.role|capitalize }}</span>
+          <span class="muted small">{{ 'Full workspace access including settings, users and backups.' if profile.role == 'admin' else 'Create, view and export receipts.' }}</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Account created</label>
+        <div class="profile-readonly">
+          <span class="mono small">{{ profile.created_at[:10] if profile.created_at else '—' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Save profile changes</button>
+      <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">Cancel</a>
+    </div>
+  </form>
+
+  <div class="profile-side">
+    <div class="card profile-id-card">
+      <div class="profile-id-top">
+        <span class="avatar avatar-lg">
+          {% if values.avatar_filename %}
+          <img src="{{ url_for('user_avatar', user_id=profile.id) }}" alt="">
+          {% else %}{{ values.display_name[:1]|upper }}{% endif %}
+        </span>
+        <div>
+          <div class="profile-id-name">{{ values.display_name }}</div>
+          <div class="profile-id-handle">@{{ profile.username }}</div>
+        </div>
+      </div>
+      <div class="profile-id-meta">
+        <span class="badge {{ 'badge-accent' if profile.role == 'admin' else 'badge-muted' }}">{{ profile.role|capitalize }}</span>
+        {% if profile.last_login %}<span class="muted small">Last signed in {{ profile.last_login[:16] }}</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="margin-bottom:10px">
+        <div>
+          <h3 class="card-title" style="font-size:15px">Account security</h3>
+          <p class="card-sub">Keep your login details private.</p>
+        </div>
+      </div>
+      <a class="btn btn-ghost btn-block" href="{{ url_for('change_password') }}">Change password</a>
+      <p class="hint muted small mt-1">Use at least 8 characters and avoid the default password.</p>
+    </div>
+
+    {% if profile.role == 'admin' %}
+    <div class="card">
+      <div class="card-head" style="margin-bottom:10px">
+        <div>
+          <h3 class="card-title" style="font-size:15px">Admin shortcuts</h3>
+          <p class="card-sub">Manage the workspace.</p>
+        </div>
+      </div>
+      <div class="shortcut-list">
+        <a class="shortcut-link" href="{{ url_for('settings_page') }}">Organisation &amp; template <span aria-hidden="true">→</span></a>
+        <a class="shortcut-link" href="{{ url_for('settings_codes') }}">Modes &amp; categories <span aria-hidden="true">→</span></a>
+        <a class="shortcut-link" href="{{ url_for('users_page') }}">Users &amp; access <span aria-hidden="true">→</span></a>
+        <a class="shortcut-link" href="{{ url_for('backup_page') }}">Backup &amp; restore <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

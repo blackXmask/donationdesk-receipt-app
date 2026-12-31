@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ receipt.receipt_no }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><a href="{{ url_for('receipts_list') }}" style="color:inherit">Receipts</a> / {{ receipt.receipt_no }}</div>
+    <h1 class="page-title">Receipt <span class="receipt-no" style="font-size:inherit;letter-spacing:0.01em">{{ receipt.receipt_no }}</span></h1>
+    <p class="page-sub">Saved on {{ receipt.created_at }} by {{ receipt.created_by_name or 'System' }}.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('receipts_list') }}">← All receipts</a>
+    <a class="btn btn-ghost" href="{{ url_for('print_receipt', receipt_id=receipt.id, auto=1) }}" target="_blank" rel="noopener">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>
+      Print
+    </a>
+    <a class="btn btn-primary" href="{{ url_for('receipt_pdf', receipt_id=receipt.id, download=1) }}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>
+      Download PDF
+    </a>
+  </div>
+</div>
+
+{% if created %}
+<div class="notice" style="background:var(--success-soft);border-color:#bfe3cd;color:#065d37">
+  <span aria-hidden="true">✓</span>
+  <div>Receipt <strong>{{ receipt.receipt_no }}</strong> has been saved and its PDF is ready. You can download it, print it now, or find it later from <a href="{{ url_for('receipts_list') }}" style="color:inherit">All Receipts</a>.</div>
+</div>
+{% endif %}
+
+<div class="grid grid-main-side">
+  <div class="card">
+    <div class="receipt-hero">
+      <div>
+        <div class="eyebrow">Donation received from</div>
+        <h2 style="font-size:22px;letter-spacing:-0.01em">{{ receipt.donor_name }}</h2>
+        <div class="amount-big">{{ receipt.amount_paise|inr }}</div>
+        <div class="amount-words">{{ receipt.amount_paise|in_words }}</div>
+      </div>
+      <div style="text-align:right">
+        <span class="badge badge-success">Saved</span>
+        <div class="mt-1"><span class="badge badge-accent">{{ receipt.mode_name }}</span></div>
+        <div class="mt-1"><span class="badge badge-muted">{{ receipt.category_name }}</span></div>
+      </div>
+    </div>
+
+    <div class="detail-grid">
+      <div class="detail-item">
+        <div class="label">Receipt Number</div>
+        <div class="value mono">{{ receipt.receipt_no }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">Donation Date</div>
+        <div class="value">{{ receipt.donation_date|date_display }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">Serial Number</div>
+        <div class="value">{{ '%04d'|format(receipt.serial) }} <span class="muted small">(global)</span></div>
+      </div>
+
+      <div class="detail-item">
+        <div class="label">PAN Number</div>
+        <div class="value mono">{{ receipt.pan }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">Mobile Number</div>
+        <div class="value">{{ receipt.mobile }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">Email ID</div>
+        <div class="value">{{ receipt.email }}</div>
+      </div>
+
+      <div class="detail-item span-3">
+        <div class="label">Donor Address</div>
+        <div class="value">{{ receipt.donor_address }}</div>
+      </div>
+
+      <div class="detail-item">
+        <div class="label">Received In</div>
+        <div class="value">{{ receipt.mode_name }} <span class="muted">({{ receipt.mode_code }})</span></div>
+      </div>
+      <div class="detail-item">
+        <div class="label">Nature of Donation</div>
+        <div class="value">{{ receipt.category_name }} <span class="muted">({{ receipt.category_code }})</span></div>
+      </div>
+      <div class="detail-item">
+        <div class="label">Transaction Reference</div>
+        <div class="value mono">{{ receipt.txn_ref or '—' }}</div>
+      </div>
+
+      <div class="detail-item">
+        <div class="label">Recorded By</div>
+        <div class="value">{{ receipt.created_by_name or 'System' }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">Created At</div>
+        <div class="value">{{ receipt.created_at }}</div>
+      </div>
+      <div class="detail-item">
+        <div class="label">PDF File</div>
+        <div class="value">{{ receipt.receipt_no }}.pdf {% if pdf_exists %}<span class="badge badge-success">Ready</span>{% else %}<span class="badge badge-danger">Missing</span>{% endif %}</div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3 class="card-title">Receipt actions</h3>
+      <p class="card-sub">Download, print or share the PDF.</p>
+      <div class="mt-2" style="display:flex;flex-direction:column;gap:9px">
+        <a class="btn btn-primary btn-block" href="{{ url_for('receipt_pdf', receipt_id=receipt.id, download=1) }}">Download PDF</a>
+        <a class="btn btn-ghost btn-block" href="{{ url_for('receipt_pdf', receipt_id=receipt.id, download=0) }}" target="_blank" rel="noopener">Open PDF in browser</a>
+        <a class="btn btn-ghost btn-block" href="{{ url_for('print_receipt', receipt_id=receipt.id) }}" target="_blank" rel="noopener">Open print view</a>
+      </div>
+      {% if current_user.role == 'admin' %}
+      <form method="post" action="{{ url_for('regenerate_receipt_pdf', receipt_id=receipt.id) }}" class="mt-2"
+            onsubmit="return confirm('Regenerate this PDF using the current organisation settings? The existing PDF will be overwritten.')">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-ghost btn-block btn-sm">Regenerate PDF with current settings</button>
+      </form>
+      <p class="hint muted small mt-1">Useful after updating the logo, colours or 80G details. Existing receipt numbers never change.</p>
+      {% endif %}
+    </div>
+
+    <div class="card preview-card">
+      <h3 style="font-size:16px;margin-bottom:6px">Permanent record</h3>
+      <p style="font-size:13px">This receipt is stored permanently with its unique number. Receipt numbers are never reused or renumbered, keeping the register continuous and audit-ready.</p>
+      <ul class="preview-list">
+        <li>Serial number {{ '%04d'|format(receipt.serial) }} is locked in the global sequence.</li>
+        <li>PDF copies are stored on the server for reprinting.</li>
+        <li>Use Backup &amp; Restore to keep an offline copy.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

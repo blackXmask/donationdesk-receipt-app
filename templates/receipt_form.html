@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}New Receipt{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">Receipts</div>
+    <h1 class="page-title">New Donation Receipt</h1>
+    <p class="page-sub">Enter the donor and donation details. The receipt number and PDF are generated automatically when you submit.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('receipts_list') }}">All receipts</a>
+  </div>
+</div>
+
+<div class="grid grid-main-side">
+  <form class="card" method="post" action="{{ url_for('new_receipt') }}" novalidate data-loading>
+    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title">Donation details</h2>
+        <p class="card-sub">Fields marked <span class="req">*</span> are required. The transaction reference is optional.</p>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <div class="form-section-title">Donor information</div>
+
+      <div class="field full">
+        <label for="donor_name">Donor Name <span class="req">*</span></label>
+        <input id="donor_name" name="donor_name" type="text" maxlength="120" required
+               value="{{ form_data.donor_name }}" autocomplete="name"
+               class="{{ 'input-error' if errors.donor_name }}" placeholder="Full name as it should appear on the receipt">
+        {% if errors.donor_name %}<span class="error-text">{{ errors.donor_name }}</span>{% endif %}
+      </div>
+
+      <div class="field full">
+        <label for="donor_address">Donor Address <span class="req">*</span></label>
+        <textarea id="donor_address" name="donor_address" maxlength="500" required rows="3"
+                  class="{{ 'input-error' if errors.donor_address }}"
+                  placeholder="House / flat, street, city, state, PIN code">{{ form_data.donor_address }}</textarea>
+        {% if errors.donor_address %}<span class="error-text">{{ errors.donor_address }}</span>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="pan">PAN Number <span class="req">*</span></label>
+        <input id="pan" name="pan" type="text" maxlength="10" required value="{{ form_data.pan }}"
+               class="mono {{ 'input-error' if errors.pan }}" placeholder="ABCDE1234F"
+               style="text-transform:uppercase" autocomplete="off">
+        {% if errors.pan %}<span class="error-text">{{ errors.pan }}</span>{% else %}<span class="hint">10-character PAN, e.g. ABCDE1234F.</span>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="mobile">Mobile Number <span class="req">*</span></label>
+        <input id="mobile" name="mobile" type="tel" maxlength="16" required value="{{ form_data.mobile }}"
+               class="{{ 'input-error' if errors.mobile }}" placeholder="9876543210" autocomplete="tel">
+        {% if errors.mobile %}<span class="error-text">{{ errors.mobile }}</span>{% else %}<span class="hint">10-digit Indian mobile number.</span>{% endif %}
+      </div>
+
+      <div class="field full">
+        <label for="email">Email ID <span class="req">*</span></label>
+        <input id="email" name="email" type="email" maxlength="120" required value="{{ form_data.email }}"
+               class="{{ 'input-error' if errors.email }}" placeholder="donor@example.com" autocomplete="email">
+        {% if errors.email %}<span class="error-text">{{ errors.email }}</span>{% endif %}
+      </div>
+
+      <div class="form-section-title">Donation information</div>
+
+      <div class="field">
+        <label for="amount">Donation Amount <span class="req">*</span></label>
+        <div class="input-group">
+          <span class="prefix">₹</span>
+          <input id="amount" name="amount" type="text" inputmode="decimal" required
+                 value="{{ form_data.amount }}" placeholder="25000.00"
+                 class="{{ 'input-error' if errors.amount }}" autocomplete="off">
+        </div>
+        {% if errors.amount %}<span class="error-text">{{ errors.amount }}</span>{% else %}<span class="hint">Up to 2 decimal places, e.g. 25000 or 25000.50.</span>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="donation_date">Donation Date <span class="req">*</span></label>
+        <input id="donation_date" name="donation_date" type="date" required
+               value="{{ form_data.donation_date or today_iso }}" max="{{ today_iso }}"
+               class="{{ 'input-error' if errors.donation_date }}">
+        {% if errors.donation_date %}<span class="error-text">{{ errors.donation_date }}</span>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="mode_id">Received In <span class="req">*</span></label>
+        <select id="mode_id" name="mode_id" required class="{{ 'input-error' if errors.mode_id }}">
+          {% for mode in modes %}
+          <option value="{{ mode.id }}" {{ 'selected' if form_data.mode_id|string == mode.id|string }}>{{ mode.name }} ({{ mode.code }})</option>
+          {% endfor %}
+        </select>
+        {% if errors.mode_id %}<span class="error-text">{{ errors.mode_id }}</span>{% else %}<span class="hint">Bank account or cash through which the donation is received.</span>{% endif %}
+      </div>
+
+      <div class="field">
+        <label for="category_id">Nature of Donation <span class="req">*</span></label>
+        <select id="category_id" name="category_id" required class="{{ 'input-error' if errors.category_id }}">
+          {% for category in categories %}
+          <option value="{{ category.id }}" {{ 'selected' if form_data.category_id|string == category.id|string }}>{{ category.name }} ({{ category.code }})</option>
+          {% endfor %}
+        </select>
+        {% if errors.category_id %}<span class="error-text">{{ errors.category_id }}</span>{% else %}<span class="hint">Purpose / category of the donation.</span>{% endif %}
+      </div>
+
+      <div class="field full">
+        <label for="txn_ref">Transaction Reference Number <span class="muted">(if applicable)</span></label>
+        <input id="txn_ref" name="txn_ref" type="text" maxlength="60" value="{{ form_data.txn_ref }}"
+               class="mono {{ 'input-error' if errors.txn_ref }}"
+               placeholder="e.g. UTR / cheque no. / UPI reference" autocomplete="off">
+        {% if errors.txn_ref %}<span class="error-text">{{ errors.txn_ref }}</span>{% else %}<span class="hint">Leave blank for cash donations without a reference.</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        Generate Receipt &amp; PDF
+      </button>
+      <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">Cancel</a>
+      <span class="muted small">The receipt number is assigned only after successful validation.</span>
+    </div>
+  </form>
+
+  <div>
+    <div class="card preview-card">
+      <div class="eyebrow" style="color:#f0cf8c">Automatic numbering</div>
+      <h3 style="font-size:19px;margin-bottom:6px">Your receipt number</h3>
+      <p style="font-size:13.5px">Built from the payment mode code, donation category code and the next global serial number.</p>
+      <div style="margin:16px 0 6px;padding:14px;border-radius:12px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);text-align:center">
+        <div style="font-family:monospace;font-size:20px;font-weight:700;letter-spacing:0.06em;color:#fff">CODE-CODE-0000</div>
+        <div style="font-size:11.5px;color:#cfe3e0;margin-top:4px">e.g. AB-DN-0001, IB-DN-0002, CH-CP-0003</div>
+      </div>
+      <ul class="preview-list">
+        <li>Serial numbers continue across all banks, cash and categories — never restarting.</li>
+        <li>Concurrency-safe: two users submitting at the same moment cannot share a number.</li>
+        <li>Numbers are never reused or deleted, keeping your register audit-ready.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="font-size:15px">Active codes</h3>
+      <p class="card-sub">Configured by your administrator.</p>
+      <div class="mt-2">
+        <div class="eyebrow" style="margin-bottom:6px">Received In</div>
+        <div class="flex gap-1" style="flex-wrap:wrap">
+          {% for mode in modes %}
+          <span class="badge badge-success"><span class="mono">{{ mode.code }}</span> · {{ mode.name }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="mt-2">
+        <div class="eyebrow" style="margin-bottom:6px">Nature of Donation</div>
+        <div class="flex gap-1" style="flex-wrap:wrap">
+          {% for category in categories %}
+          <span class="badge badge-accent"><span class="mono">{{ category.code }}</span> · {{ category.name }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="font-size:15px">What happens next?</h3>
+      <ol class="help-list" style="list-style:decimal">
+        <li>The next serial number is locked and the receipt is saved.</li>
+        <li>A PDF receipt is generated with your organisation's logo, colours and 80G details.</li>
+        <li>You can download it, print it, or find it later from <strong>All Receipts</strong>.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+{% endblock %}

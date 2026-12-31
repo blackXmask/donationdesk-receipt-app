@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ s.receipt_title }} · {{ receipt.receipt_no }}</title>
+  {% if print_mode %}<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/default_logo.svg') }}">{% endif %}
+  <style>
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "DejaVu Sans", "Noto Sans", Arial, sans-serif;
+      font-size: 10pt;
+      line-height: 1.4;
+      color: #1c2725;
+      background: #e9eeec;
+    }
+    :root {
+      --primary: {{ s.primary_color }};
+      --accent: {{ s.accent_color }};
+      --primary-soft: #eaf3f2;
+      --ink: #1c2725;
+      --muted: #5f6f6b;
+    }
+
+    .page {
+      width: 210mm;
+      height: 297mm;
+      margin: 0 auto;
+      padding: 7mm;
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+    }
+    .sheet {
+      width: 100%;
+      height: 100%;
+      border: 1.25pt solid var(--primary);
+      border-radius: 2.5mm;
+      position: relative;
+      display: flex;
+    }
+    .sheet::before {
+      content: "";
+      position: absolute;
+      top: 2.4mm; left: 2.4mm; right: 2.4mm; bottom: 2.4mm;
+      border: 0.55pt solid var(--accent);
+      border-radius: 1.4mm;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .sheet-inner {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      min-width: 0;
+      padding: 9.5mm 10.5mm 6.5mm;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---------------------------------------------------------- header */
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 6mm;
+      padding-bottom: 4.2mm;
+      border-bottom: 1.1pt solid var(--accent);
+    }
+    .brand-box { display: flex; align-items: flex-start; gap: 4mm; flex: 1; min-width: 0; }
+    .logo {
+      width: 22mm; height: 22mm; flex: 0 0 22mm;
+      object-fit: contain;
+    }
+    .org-name {
+      font-size: 18pt; font-weight: 700; line-height: 1.14;
+      color: var(--primary); letter-spacing: -0.2pt;
+    }
+    .org-addr {
+      margin-top: 1.5mm; font-size: 8.6pt; color: #394944;
+      line-height: 1.45; white-space: pre-line; max-width: 97mm;
+    }
+    .org-meta { margin-top: 1.1mm; font-size: 7.8pt; color: #5f6f6b; line-height: 1.4; }
+    .meta-card {
+      width: 55mm; flex: 0 0 55mm;
+      border-radius: 2.4mm;
+      padding: 3.2mm 3.6mm 3mm;
+      background: var(--primary);
+      color: #ffffff;
+    }
+    .meta-card .doc-title {
+      font-size: 10pt; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.9pt; color: #f1d9a7; text-align: center;
+      padding-bottom: 2mm; margin-bottom: 1.8mm;
+      border-bottom: 0.55pt solid rgba(255, 255, 255, 0.3);
+    }
+    .meta-row {
+      display: flex; justify-content: space-between; align-items: baseline;
+      gap: 2mm; padding: 0.75mm 0; font-size: 8.2pt;
+    }
+    .meta-row .k { color: #cfe2df; }
+    .meta-row .v { font-weight: 700; font-size: 9pt; white-space: nowrap; }
+    .meta-row.receipt-no-row .v { font-size: 10.4pt; letter-spacing: 0.2pt; }
+
+    /* -------------------------------------------------------- donor block */
+    .received { margin-top: 5.6mm; }
+    .eyebrow {
+      font-size: 7.6pt; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.9pt; color: var(--primary);
+    }
+    .donor-name { font-size: 14.5pt; font-weight: 700; margin-top: 1mm; color: #14201e; line-height: 1.25; }
+    .donor-addr { font-size: 9.1pt; color: #3b4b47; margin-top: 1mm; white-space: pre-line; line-height: 1.42; }
+    .contact-row {
+      display: flex; margin-top: 3.2mm;
+      border: 0.65pt solid #d5e0dd; border-radius: 2mm;
+      background: #f8fbfa; overflow: hidden;
+    }
+    .contact-item { padding: 2.1mm 3mm; border-right: 0.65pt solid #d5e0dd; min-width: 0; }
+    .contact-item:last-child { border-right: none; }
+    .contact-item.c-pan { flex: 0 0 27%; }
+    .contact-item.c-mobile { flex: 0 0 27%; }
+    .contact-item.c-email { flex: 1; }
+    .contact-item .k {
+      display: block; font-size: 6.9pt; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.6pt; color: #6c7c78;
+    }
+    .contact-item .v { display: block; font-size: 9pt; font-weight: 600; margin-top: 0.4mm; overflow-wrap: anywhere; }
+
+    /* ----------------------------------------------------- donation table */
+    .details {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      margin-top: 4.4mm; table-layout: fixed;
+      border: 0.65pt solid #d2ddda; border-radius: 2mm; overflow: hidden;
+    }
+    .details th, .details td {
+      padding: 2.35mm 3mm; text-align: left; vertical-align: middle;
+      border-bottom: 0.6pt solid #dde6e4; border-right: 0.6pt solid #dde6e4;
+    }
+    .details tr:last-child th, .details tr:last-child td { border-bottom: none; }
+    .details th:last-child, .details td:last-child { border-right: none; }
+    .details th {
+      background: #f1f6f5; color: #475854; font-size: 7.7pt; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.45pt; line-height: 1.3;
+    }
+    .details td { font-size: 9.3pt; font-weight: 600; color: #1c2725; }
+    .details .amount-cell { font-size: 13.5pt; font-weight: 700; color: var(--primary); letter-spacing: -0.1pt; }
+    .details .words-cell { font-size: 9.2pt; font-weight: 600; color: #283733; }
+    .details .words-cell .in-words-label { color: var(--muted); font-weight: 500; font-size: 8.2pt; }
+
+    /* ---------------------------------------------------- 80G declaration */
+    .declaration {
+      margin-top: 4.4mm; padding: 3.4mm 3.8mm 3.2mm;
+      border: 0.8pt solid #e3cb93; border-radius: 2.2mm; background: #fdf8ec;
+    }
+    .decl-head { display: flex; align-items: center; gap: 2mm; font-size: 9.4pt; font-weight: 700; color: #6c4c12; }
+    .decl-icon {
+      width: 5.6mm; height: 5.6mm; flex: 0 0 5.6mm; border-radius: 50%;
+      background: var(--accent); color: #ffffff; text-align: center;
+      font-size: 7.8pt; line-height: 5.6mm; font-weight: 700;
+    }
+    .decl-text { margin-top: 1.6mm; font-size: 8.8pt; line-height: 1.47; color: #4d422f; }
+    .decl-meta {
+      display: flex; margin-top: 2.5mm; padding-top: 2.1mm;
+      border-top: 0.55pt dashed #dfcb9c;
+    }
+    .decl-meta > div { flex: 1; padding-right: 2mm; }
+    .decl-meta .k { display: block; font-size: 6.8pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.55pt; color: #8b7750; }
+    .decl-meta .v { display: block; margin-top: 0.4mm; font-size: 8.8pt; font-weight: 700; color: #3a3020; }
+
+    /* ------------------------------------------------------- sign + footer */
+    .sign-area {
+      margin-top: 13mm;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 6mm;
+    }
+    .thanks { max-width: 100mm; font-size: 8pt; line-height: 1.5; color: #687874; }
+    .thanks strong { color: #34443f; }
+    .sign-box { flex: 0 0 62mm; text-align: center; }
+    .sign-script {
+      font-family: "DejaVu Serif", Georgia, "Times New Roman", serif;
+      font-style: italic; font-size: 16.5pt; line-height: 1.05;
+      color: var(--primary); padding-bottom: 1.4mm; white-space: nowrap;
+    }
+    .sign-line { width: 56mm; margin: 0 auto; border-top: 0.75pt solid #3f504c; }
+    .sign-role {
+      margin-top: 1.4mm; font-size: 8.2pt; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.45pt; color: #25322f;
+    }
+    .sign-name { margin-top: 0.5mm; font-size: 8.2pt; color: #5f6f6b; }
+    .digital-badge {
+      display: inline-block; margin-top: 2mm; padding: 0.8mm 2.6mm;
+      border-radius: 999px; border: 0.5pt solid rgba(15, 92, 90, 0.28);
+      background: var(--primary-soft); color: var(--primary);
+      font-size: 6.8pt; font-weight: 700; letter-spacing: 0.2pt;
+    }
+    .footer {
+      position: absolute; left: 10.5mm; right: 10.5mm; bottom: 6.5mm;
+      padding-top: 2.2mm; border-top: 0.7pt solid #d8e2df;
+    }
+    .footer-note { font-size: 7.5pt; color: #5b6c68; line-height: 1.45; text-align: center; white-space: pre-line; }
+    .footer-meta { margin-top: 0.8mm; font-size: 7.1pt; color: #869490; text-align: center; line-height: 1.4; }
+    .footer-gen { margin-top: 0.5mm; font-size: 6.7pt; color: #9aa6a3; text-align: center; }
+
+    /* ------------------------------------------------------ modern template */
+    .style-modern .sheet { border: none; border-top: 4.4mm solid var(--primary); border-radius: 0; }
+    .style-modern .sheet::before { display: none; }
+    .style-modern .sheet-inner { padding: 8mm 10mm 6.5mm; }
+    .style-modern .footer { left: 10mm; right: 10mm; }
+    .style-modern .header { border-bottom: 0.75pt solid #d3dfdc; }
+    .style-modern .meta-card {
+      background: #f3f8f7; color: #1c2725;
+      border-left: 1.5mm solid var(--accent); border-radius: 0 2mm 2mm 0;
+    }
+    .style-modern .meta-card .doc-title { color: var(--primary); border-bottom-color: rgba(0, 0, 0, 0.12); }
+    .style-modern .meta-row .k { color: #667672; }
+    .style-modern .details th { background: var(--primary-soft); border-color: transparent; color: #2c4a46; }
+    .style-modern .details th, .style-modern .details td { border-color: #dde7e4; }
+    .style-modern .declaration { background: #f6faf9; border-color: #d3e0dd; }
+    .style-modern .decl-head { color: var(--primary); }
+    .style-modern .decl-icon { background: var(--primary); }
+    .style-modern .decl-text { color: #3f504c; }
+    .style-modern .decl-meta { border-top-color: #cfdcda; }
+    .style-modern .decl-meta .k { color: #6d7d79; }
+    .style-modern .decl-meta .v { color: #26332f; }
+
+    /* -------------------------------------------------- browser print view */
+    .print-view { background: #eef2f1; padding: 0 12px 46px; }
+    .print-toolbar {
+      max-width: 210mm; margin: 0 auto 16px; padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      background: #ffffff; border: 1px solid #d9e3e0; border-top: none;
+      border-radius: 0 0 12px 12px;
+      font-family: "DejaVu Sans", Arial, sans-serif;
+    }
+    .print-toolbar .tb-title { font-size: 12.5px; font-weight: 700; color: #1c2725; }
+    .print-toolbar .tb-title span { color: #6c7c78; font-weight: 500; }
+    .tb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tb-btn {
+      display: inline-block; padding: 8px 13px; border-radius: 8px;
+      border: 1px solid #c7d5d1; background: #ffffff; color: #1c2725 !important;
+      font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+      text-decoration: none !important; line-height: 1.2;
+    }
+    .tb-btn.primary { background: var(--primary); border-color: var(--primary); color: #ffffff !important; }
+    @media screen {
+      .print-toolbar { position: sticky; top: 0; z-index: 50; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); }
+      .print-view .page { box-shadow: 0 12px 40px rgba(0, 0, 0, 0.16); }
+    }
+
+    @media print {
+      body { background: #ffffff !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      .page { margin: 0 !important; box-shadow: none !important; width: 210mm; height: 297mm; }
+    }
+  </style>
+</head>
+<body class="{{ 'print-view ' if print_mode else '' }}style-{{ s.template_style or 'classic' }}">
+  {% if print_mode %}
+  <div class="print-toolbar no-print">
+    <div class="tb-title">Print preview <span>· {{ receipt.receipt_no }}</span></div>
+    <div class="tb-actions">
+      <a class="tb-btn" href="{{ url_for('receipt_detail', receipt_id=receipt.id) }}">← Back to receipt</a>
+      <a class="tb-btn" href="{{ url_for('receipt_pdf', receipt_id=receipt.id, download=1) }}">Download PDF</a>
+      <button type="button" class="tb-btn primary" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="page">
+    <div class="sheet">
+      <div class="sheet-inner">
+        <header class="header">
+          <div class="brand-box">
+            <img class="logo" src="{{ logo_src }}" alt="Organisation logo">
+            <div>
+              <div class="org-name">{{ s.org_name }}</div>
+              <div class="org-addr">{{ s.org_address }}</div>
+              <div class="org-meta">
+                {% if s.org_pan %}PAN: {{ s.org_pan }}{% endif %}
+                {% if s.org_phone %}{% if s.org_pan %} &nbsp;•&nbsp; {% endif %}{{ s.org_phone }}{% endif %}
+                {% if s.org_email %}{% if s.org_pan or s.org_phone %} &nbsp;•&nbsp; {% endif %}{{ s.org_email }}{% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="meta-card">
+            <div class="doc-title">{{ s.receipt_title or 'Donation Receipt' }}</div>
+            <div class="meta-row receipt-no-row"><span class="k">Receipt No.</span><span class="v">{{ receipt.receipt_no }}</span></div>
+            <div class="meta-row"><span class="k">Date</span><span class="v">{{ date_display }}</span></div>
+          </div>
+        </header>
+
+        <section class="received">
+          <div class="eyebrow">Received with thanks from</div>
+          <div class="donor-name">{{ receipt.donor_name }}</div>
+          <div class="donor-addr">{{ receipt.donor_address }}</div>
+          <div class="contact-row">
+            <div class="contact-item c-pan"><span class="k">PAN Number</span><span class="v" style="font-family: 'DejaVu Sans Mono', monospace">{{ receipt.pan }}</span></div>
+            <div class="contact-item c-mobile"><span class="k">Mobile Number</span><span class="v">{{ receipt.mobile }}</span></div>
+            <div class="contact-item c-email"><span class="k">Email ID</span><span class="v">{{ receipt.email }}</span></div>
+          </div>
+        </section>
+
+        <table class="details">
+          <colgroup>
+            <col style="width:19%"><col style="width:31%"><col style="width:19%"><col style="width:31%">
+          </colgroup>
+          <tr>
+            <th>Donation Amount</th>
+            <td class="amount-cell">{{ amount_figures }}</td>
+            <th>Donation Date</th>
+            <td>{{ date_display }}</td>
+          </tr>
+          <tr>
+            <th>Amount in Words</th>
+            <td colspan="3" class="words-cell"><span class="in-words-label">In words:</span> {{ amount_words }}</td>
+          </tr>
+          <tr>
+            <th>Received In</th>
+            <td>{{ receipt.mode_name }} ({{ receipt.mode_code }})</td>
+            <th>Nature of Donation</th>
+            <td>{{ receipt.category_name }} ({{ receipt.category_code }})</td>
+          </tr>
+          <tr>
+            <th>Transaction Reference</th>
+            <td colspan="3">{{ receipt.txn_ref or 'Not applicable / not provided' }}</td>
+          </tr>
+        </table>
+
+        <section class="declaration">
+          <div class="decl-head"><span class="decl-icon">80G</span> Tax Exemption Declaration</div>
+          <div class="decl-text">{{ declaration }}</div>
+          <div class="decl-meta">
+            {% if s.org_80g_number %}
+            <div><span class="k">80G Approval No.</span><span class="v">{{ s.org_80g_number }}</span></div>
+            {% endif %}
+            {% if s.org_80g_valid_until %}
+            <div><span class="k">Valid Until</span><span class="v">{{ s.org_80g_valid_until }}</span></div>
+            {% endif %}
+            <div><span class="k">Organisation PAN</span><span class="v">{{ s.org_pan }}</span></div>
+          </div>
+        </section>
+
+        <div class="sign-area">
+          <div class="thanks">
+            <strong>Thank you for your generous support.</strong><br>
+            Your contribution helps us continue our work for the community. Please retain this receipt for your records and for claiming tax exemption under Section 80G.
+          </div>
+          <div class="sign-box">
+            <div class="sign-script">{{ s.signatory_name }}</div>
+            <div class="sign-line"></div>
+            <div class="sign-role">Authorised Signatory</div>
+            <div class="sign-name">{{ s.signatory_name }}{% if s.signatory_designation %} · {{ s.signatory_designation }}{% endif %}</div>
+            <div class="digital-badge">Digitally generated · No physical signature required</div>
+          </div>
+        </div>
+
+        <footer class="footer">
+          <div class="footer-note">{{ s.footer_note }}</div>
+          <div class="footer-meta">
+            {{ s.org_name }}{% if s.org_pan %} &nbsp;·&nbsp; PAN: {{ s.org_pan }}{% endif %}{% if s.org_phone %} &nbsp;·&nbsp; {{ s.org_phone }}{% endif %}{% if s.org_email %} &nbsp;·&nbsp; {{ s.org_email }}{% endif %}
+          </div>
+          <div class="footer-gen">Receipt {{ receipt.receipt_no }} &nbsp;·&nbsp; Generated on {{ generated_on }}</div>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  {% if print_mode and auto_print %}
+  <script>
+    window.addEventListener('load', function () {
+      setTimeout(function () { window.print(); }, 350);
+    });
+  </script>
+  {% endif %}
+</body>
+</html>
