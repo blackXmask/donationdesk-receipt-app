@@ -1366,12 +1366,16 @@ if os.environ.get("VERCEL") and not os.environ.get("DONATIONDESK_SKIP_AUTOCREATE
         application = app
     except Exception:
         import traceback as _tb
+        from flask import Flask as _Flask
         _startup_err = _tb.format_exc()
-
-        def app(environ, start_response):
-            body = ("DonationDesk failed to start.\n\n" + _startup_err).encode("utf-8", "replace")
-            headers = [("Content-Type", "text/plain; charset=utf-8"), ("Content-Length", str(len(body)))]
-            start_response("500 Internal Server Error", headers)
-            return [body]
-
+        app = _Flask(__name__)
         application = app
+
+        @app.route("/", defaults={"path": ""})
+        @app.route("/<path:path>")
+        def _startup_error(path=""):
+            return (
+                "<h1>DonationDesk startup error (Vercel demo)</h1>"
+                "<pre style='white-space:pre-wrap'>" + _startup_err + "</pre>",
+                500,
+            )
